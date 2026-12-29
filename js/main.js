@@ -12,6 +12,17 @@
 
   const HAZARDS = ["Kraken Tentacle", "Maelstrom", "Ghost Galleon", "Abyssal Reef"];
 
+  const GAME_STATES = {
+    MENU: "menu",
+    PLAYING: "playing",
+    PAUSED: "paused",
+    LEVEL_COMPLETE: "level_complete",
+    GAME_OVER: "game_over"
+  };
+
+  let gameState = GAME_STATES.MENU;
+  let level = 1;
+  let levelTarget = 300;
   let grid = [];
   let hull = 100;
   let aether = 0;
@@ -19,7 +30,6 @@
   let turnsUntilHazard = HAZARD_INTERVAL;
   let currentElement = null;
   let nextElement = null;
-  let isGameOver = false;
   let animTime = 0;
   let lastTimestamp = 0;
   let loopStarted = false;
@@ -43,6 +53,11 @@
   const cannonBtn = document.getElementById("cannon-btn");
   const repairBtn = document.getElementById("repair-btn");
 
+  const pauseBtn = document.getElementById("pause-btn");
+  const menuModal = document.getElementById("menu-modal");
+  const pauseModal = document.getElementById("pause-modal");
+  const levelCompleteModal = document.getElementById("levelcomplete-modal");
+  const levelCompleteMsgEl = document.getElementById("levelcomplete-msg");
   const helpModal = document.getElementById("help-modal");
   const gameoverModal = document.getElementById("gameover-modal");
   const gameoverReasonEl = document.getElementById("gameover-reason");
@@ -52,17 +67,28 @@
     return ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
   }
 
-  function initGame() {
+  function setGameState(newState) {
+    gameState = newState;
+    menuModal.classList.toggle("hidden", newState !== GAME_STATES.MENU);
+    pauseModal.classList.toggle("hidden", newState !== GAME_STATES.PAUSED);
+    levelCompleteModal.classList.toggle("hidden", newState !== GAME_STATES.LEVEL_COMPLETE);
+    gameoverModal.classList.toggle("hidden", newState !== GAME_STATES.GAME_OVER);
+    pauseBtn.disabled = newState !== GAME_STATES.PLAYING;
+    renderHUD();
+  }
+
+  function initGame(startPlaying = true) {
+    level = 1;
+    levelTarget = 300;
     grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
     hull = 100;
     aether = 0;
     score = 0;
     turnsUntilHazard = HAZARD_INTERVAL;
-    isGameOver = false;
     currentElement = randomElement();
     nextElement = randomElement();
 
-    gameoverModal.classList.add("hidden");
+    setGameState(startPlaying ? GAME_STATES.PLAYING : GAME_STATES.MENU);
     setStatus("Click any empty cell to place your current essence.");
     renderAll();
 
@@ -73,7 +99,19 @@
     }
   }
 
+  function startNextLevel() {
+    level += 1;
+    levelTarget = level * 300;
+    grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+    hull = Math.min(100, hull + 25);
+    turnsUntilHazard = HAZARD_INTERVAL;
+    setGameState(GAME_STATES.PLAYING);
+    setStatus(`Level ${level} started! Reach ${levelTarget} Score.`);
+    renderAll();
+  }
+
   function update(deltaTime) {
+    if (gameState !== GAME_STATES.PLAYING) return;
     animTime += deltaTime;
   }
 
@@ -172,8 +210,9 @@
       hazardValueEl.classList.remove("warning");
     }
 
-    cannonBtn.disabled = isGameOver || aether < 5;
-    repairBtn.disabled = isGameOver || aether < 4 || hull >= 100;
+    const isPlaying = gameState === GAME_STATES.PLAYING;
+    cannonBtn.disabled = !isPlaying || aether < 5;
+    repairBtn.disabled = !isPlaying || aether < 4 || hull >= 100;
   }
 
   function renderQueue() {
@@ -182,7 +221,7 @@
   }
 
   function handleCellClick(r, c) {
-    if (isGameOver || grid[r][c] !== null) return;
+    if (gameState !== GAME_STATES.PLAYING || grid[r][c] !== null) return;
 
     grid[r][c] = currentElement;
     currentElement = nextElement;
@@ -267,6 +306,12 @@
       return;
     }
 
+    if (score >= levelTarget) {
+      levelCompleteMsgEl.textContent = `Level ${level} complete! Score: ${score}.`;
+      setGameState(GAME_STATES.LEVEL_COMPLETE);
+      return;
+    }
+
     const hasEmpty = grid.some((row) => row.some((cell) => cell === null));
     if (!hasEmpty) {
       endGame("The Alembic Grid overflowed with unrefined essences!");
@@ -274,16 +319,14 @@
   }
 
   function endGame(reason) {
-    isGameOver = true;
     gameoverReasonEl.textContent = reason;
     finalScoreEl.textContent = score;
-    gameoverModal.classList.remove("hidden");
-    renderHUD();
+    setGameState(GAME_STATES.GAME_OVER);
   }
 
   // Ship Actions
   cannonBtn.addEventListener("click", () => {
-    if (isGameOver || aether < 5) return;
+    if (gameState !== GAME_STATES.PLAYING || aether < 5) return;
     aether -= 5;
     score += 50;
     turnsUntilHazard = HAZARD_INTERVAL;
@@ -306,7 +349,7 @@
   });
 
   repairBtn.addEventListener("click", () => {
-    if (isGameOver || aether < 4 || hull >= 100) return;
+    if (gameState !== GAME_STATES.PLAYING || aether < 4 || hull >= 100) return;
     aether -= 4;
     hull = Math.min(100, hull + 25);
     setStatus("🛠️ Hull patched! +25% Hull Integrity.");
@@ -314,10 +357,20 @@
   });
 
   // Modals & Controls
-  document.getElementById("restart-btn").addEventListener("click", initGame);
-  document.getElementById("play-again-btn").addEventListener("click", initGame);
+  document.getElementById("start-btn").addEventListener("click", () => initGame(true));
+  document.getElementById("restart-btn").addEventListener("click", () => initGame(true));
+  document.getElementById("play-again-btn").addEventListener("click", () => initGame(true));
+  document.getElementById("next-level-btn").addEventListener("click", startNextLevel);
+  pauseBtn.addEventListener("click", () => {
+    if (gameState === GAME_STATES.PLAYING) setGameState(GAME_STATES.PAUSED);
+  });
+  document.getElementById("resume-btn").addEventListener("click", () => {
+    if (gameState === GAME_STATES.PAUSED) setGameState(GAME_STATES.PLAYING);
+  });
+  document.getElementById("menu-from-pause-btn").addEventListener("click", () => initGame(false));
+  document.getElementById("menu-from-gameover-btn").addEventListener("click", () => initGame(false));
   document.getElementById("help-btn").addEventListener("click", () => helpModal.classList.remove("hidden"));
   document.getElementById("close-help-btn").addEventListener("click", () => helpModal.classList.add("hidden"));
 
-  initGame();
+  initGame(false);
 })();

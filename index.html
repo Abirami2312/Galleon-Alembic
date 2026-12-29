@@ -17,6 +17,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="pause-btn" class="btn btn-secondary" type="button">Pause</button>
         <button id="help-btn" class="btn btn-secondary" type="button">How to Play</button>
         <button id="restart-btn" class="btn btn-primary" type="button">New Voyage</button>
       </div>
@@ -108,6 +109,34 @@
     </div>
   </div>
 
+  <!-- Main Menu Modal -->
+  <div id="menu-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-card">
+      <h2 id="menu-title">⚗️ Galleon Alembic</h2>
+      <p>Brew elemental essences on the 4×4 Alembic Grid, charge your Aether Cannon, and survive the abyss.</p>
+      <button id="start-btn" class="btn btn-primary" type="button">Set Sail</button>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title">Voyage Paused</h2>
+      <p>The seas are still. Ready to continue?</p>
+      <button id="resume-btn" class="btn btn-primary" type="button">Resume</button>
+      <button id="menu-from-pause-btn" class="btn btn-secondary" type="button">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div id="levelcomplete-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levelcomplete-title">
+    <div class="modal-card">
+      <h2 id="levelcomplete-title">Level Complete!</h2>
+      <p id="levelcomplete-msg">You navigated the waters and reached the target score.</p>
+      <button id="next-level-btn" class="btn btn-primary" type="button">Next Level</button>
+    </div>
+  </div>
+
   <!-- Game Over Modal -->
   <div id="gameover-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
     <div class="modal-card">
@@ -115,6 +144,7 @@
       <p id="gameover-reason">Your galleon succumbed to the abyss.</p>
       <p class="final-score">Final Score: <strong id="final-score-value">0</strong></p>
       <button id="play-again-btn" class="btn btn-primary" type="button">Sail Again</button>
+      <button id="menu-from-gameover-btn" class="btn btn-secondary" type="button">Main Menu</button>
     </div>
   </div>
 
