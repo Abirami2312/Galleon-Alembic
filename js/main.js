@@ -88,6 +88,15 @@
     alpha: 0.2 + Math.random() * 0.45
   }));
 
+  // Vapor fractions & pathways (0: Left Pipe, 1: Right Pipe, 2: Top Condenser)
+  const VAPOR_FRACTIONS = [
+    { name: "Aether Mist", color: "#4fd1c5", targetPipe: 0, pipeLabel: "Left Pipe" },
+    { name: "Solar Essence", color: "#e2b758", targetPipe: 1, pipeLabel: "Right Pipe" },
+    { name: "Steam Condense", color: "#a0ebf5", targetPipe: 2, pipeLabel: "Top Pipe" }
+  ];
+  let currentVapor = VAPOR_FRACTIONS[0];
+  let selectedPipe = 0;
+
   // Vapor particles traveling through the 3 alembic pipes (0: left, 1: right, 2: top)
   const vaporParticles = Array.from({ length: 9 }, (_, i) => ({
     pipe: i % 3,
@@ -545,23 +554,36 @@
 
     // Copper & brass pipes connecting chamber to flasks & upper deck
     ctx.save();
-    ctx.strokeStyle = "#8c5a32";
-    ctx.lineWidth = 7;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    // Left pipe to left flask
-    ctx.moveTo(cx - 32, cy + 12);
-    ctx.lineTo(cx - 72, cy + 12);
-    ctx.lineTo(cx - 72, h - 54);
-    // Right pipe to right flask
-    ctx.moveTo(cx + 32, cy + 12);
-    ctx.lineTo(cx + 72, cy + 12);
-    ctx.lineTo(cx + 72, h - 54);
-    // Top condenser pipe
-    ctx.moveTo(cx, cy - 36);
-    ctx.lineTo(cx, 136);
-    ctx.stroke();
+    const pipePaths = [
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(cx - 32, cy + 12);
+        ctx.lineTo(cx - 72, cy + 12);
+        ctx.lineTo(cx - 72, h - 54);
+        ctx.stroke();
+      },
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(cx + 32, cy + 12);
+        ctx.lineTo(cx + 72, cy + 12);
+        ctx.lineTo(cx + 72, h - 54);
+        ctx.stroke();
+      },
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 36);
+        ctx.lineTo(cx, 136);
+        ctx.stroke();
+      }
+    ];
+
+    pipePaths.forEach((drawPath, idx) => {
+      ctx.strokeStyle = idx === selectedPipe ? currentVapor.color : "#8c5a32";
+      ctx.lineWidth = idx === selectedPipe ? 9 : 7;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      drawPath();
+    });
 
     // Pipe brass flanges
     ctx.fillStyle = "#d4a347";
@@ -653,17 +675,19 @@
 
     // Interaction prompt when player approaches machinery
     if (gameState === GAME_STATES.PLAYING && isNearMachinery()) {
-      ctx.fillStyle = "rgba(9, 17, 30, 0.85)";
-      ctx.fillRect(cx - 64, cy - 64, 128, 22);
-      ctx.strokeStyle = "#e2b758";
+      ctx.fillStyle = "rgba(9, 17, 30, 0.88)";
+      ctx.fillRect(cx - 105, cy - 82, 210, 36);
+      ctx.strokeStyle = currentVapor.color;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx - 64, cy - 64, 128, 22);
+      ctx.strokeRect(cx - 105, cy - 82, 210, 36);
 
-      ctx.fillStyle = "#f4efe6";
+      ctx.fillStyle = currentVapor.color;
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("[E] Distill Aether", cx, cy - 53);
+      ctx.fillText(`Direct ${currentVapor.name} → ${currentVapor.pipeLabel}`, cx, cy - 70);
+      ctx.fillStyle = "#f4efe6";
+      ctx.fillText(`[F] Switch Pipe • [E] Route Vapor`, cx, cy - 55);
     }
 
     ctx.restore();
@@ -751,15 +775,25 @@
 
   function interactWithMachinery() {
     if (gameState !== GAME_STATES.PLAYING || !isNearMachinery()) return;
-    if (aether < MAX_AETHER) {
-      aether += 1;
-      score += 15;
-      setStatus("⚗️ Distilled +1 Aether & +15 Score from the Alembic!");
+    if (selectedPipe === currentVapor.targetPipe) {
+      const gainedAether = Math.min(MAX_AETHER - aether, 2);
+      aether += gainedAether;
+      score += 40;
+      setStatus(`✅ Directed ${currentVapor.name} through ${currentVapor.pipeLabel}! +40 Score & +${gainedAether} Aether.`);
     } else {
-      score += 10;
-      setStatus("⚗️ Aether full! Refined +10 Score from the Alembic.");
+      hull = Math.max(0, hull - 10);
+      setStatus(`⚠️ Wrong pipe for ${currentVapor.name}! Backfire -10% Hull.`);
+      checkEndConditions();
     }
+    currentVapor = VAPOR_FRACTIONS[Math.floor(Math.random() * VAPOR_FRACTIONS.length)];
     renderHUD();
+  }
+
+  function switchPipe() {
+    if (gameState !== GAME_STATES.PLAYING) return;
+    selectedPipe = (selectedPipe + 1) % 3;
+    const labels = ["Left Pipe", "Right Pipe", "Top Pipe"];
+    setStatus(`Selected pathway: ${labels[selectedPipe]}.`);
   }
 
   function drawPlayer() {
@@ -1099,6 +1133,9 @@
     }
     if (e.code === "KeyE") {
       interactWithMachinery();
+    }
+    if (e.code === "KeyF") {
+      switchPipe();
     }
     if (e.code === "KeyR") {
       rotatePuzzleRing(activeRingIndex, 1);
