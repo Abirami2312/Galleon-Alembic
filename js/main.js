@@ -68,6 +68,7 @@
     { radius: 68, position: 3, target: 0 }
   ];
   let activeRingIndex = 0;
+  let ringFeedback = { type: null, timer: 0 };
 
   // Atmospheric particles for sunken ship environment
   const bubbles = Array.from({ length: 18 }, () => ({
@@ -166,6 +167,9 @@
   function update(deltaTime) {
     if (gameState !== GAME_STATES.PLAYING) return;
     animTime += deltaTime;
+    if (ringFeedback.timer > 0) {
+      ringFeedback.timer = Math.max(0, ringFeedback.timer - deltaTime);
+    }
 
     // Player horizontal movement
     let moveDir = 0;
@@ -449,6 +453,19 @@
   }
 
   function drawPuzzleRings(cx, cy) {
+    // Feedback aura for correct / incorrect ring configurations
+    if (ringFeedback.timer > 0) {
+      ctx.save();
+      ctx.strokeStyle = ringFeedback.type === "correct"
+        ? `rgba(72, 187, 120, ${Math.min(1, ringFeedback.timer)})`
+        : `rgba(245, 101, 101, ${Math.min(1, ringFeedback.timer)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Target alignment marker at top (-PI/2)
     ctx.fillStyle = "#e2b758";
     ctx.beginPath();
@@ -488,18 +505,24 @@
     ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
-    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    const alignedCount = puzzleRings.filter((r) => r.position === r.target).length;
+    const allAligned = alignedCount === puzzleRings.length;
     if (allAligned) {
+      ringFeedback = { type: "correct", timer: 1.5 };
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
       });
+    } else if (ring.position === ring.target) {
+      ringFeedback = { type: "correct", timer: 0.5 };
+      setStatus(`✓ Ring ${ringIdx + 1} aligned (${alignedCount}/3 aligned).`);
     } else {
-      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+      ringFeedback = { type: "incorrect", timer: 0.8 };
+      setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
   }
@@ -597,6 +620,19 @@
   }
 
   function drawPuzzleRings(cx, cy) {
+    // Feedback aura for correct / incorrect ring configurations
+    if (ringFeedback.timer > 0) {
+      ctx.save();
+      ctx.strokeStyle = ringFeedback.type === "correct"
+        ? `rgba(72, 187, 120, ${Math.min(1, ringFeedback.timer)})`
+        : `rgba(245, 101, 101, ${Math.min(1, ringFeedback.timer)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Target alignment marker at top (-PI/2)
     ctx.fillStyle = "#e2b758";
     ctx.beginPath();
@@ -636,18 +672,24 @@
     ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
-    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    const alignedCount = puzzleRings.filter((r) => r.position === r.target).length;
+    const allAligned = alignedCount === puzzleRings.length;
     if (allAligned) {
+      ringFeedback = { type: "correct", timer: 1.5 };
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
       });
+    } else if (ring.position === ring.target) {
+      ringFeedback = { type: "correct", timer: 0.5 };
+      setStatus(`✓ Ring ${ringIdx + 1} aligned (${alignedCount}/3 aligned).`);
     } else {
-      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+      ringFeedback = { type: "incorrect", timer: 0.8 };
+      setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
   }
@@ -716,6 +758,19 @@
   }
 
   function drawPuzzleRings(cx, cy) {
+    // Feedback aura for correct / incorrect ring configurations
+    if (ringFeedback.timer > 0) {
+      ctx.save();
+      ctx.strokeStyle = ringFeedback.type === "correct"
+        ? `rgba(72, 187, 120, ${Math.min(1, ringFeedback.timer)})`
+        : `rgba(245, 101, 101, ${Math.min(1, ringFeedback.timer)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Target alignment marker at top (-PI/2)
     ctx.fillStyle = "#e2b758";
     ctx.beginPath();
@@ -755,18 +810,24 @@
     ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
-    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    const alignedCount = puzzleRings.filter((r) => r.position === r.target).length;
+    const allAligned = alignedCount === puzzleRings.length;
     if (allAligned) {
+      ringFeedback = { type: "correct", timer: 1.5 };
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
       });
+    } else if (ring.position === ring.target) {
+      ringFeedback = { type: "correct", timer: 0.5 };
+      setStatus(`✓ Ring ${ringIdx + 1} aligned (${alignedCount}/3 aligned).`);
     } else {
-      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+      ringFeedback = { type: "incorrect", timer: 0.8 };
+      setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
   }
