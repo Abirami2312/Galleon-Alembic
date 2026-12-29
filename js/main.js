@@ -39,7 +39,13 @@
     y: 444, // Standing on lower wooden deck floor (480 - 36)
     width: 24,
     height: 36,
+    speed: 170,
     facing: 1
+  };
+
+  const keys = {
+    left: false,
+    right: false
   };
 
   // Atmospheric particles for sunken ship environment
@@ -139,6 +145,19 @@
   function update(deltaTime) {
     if (gameState !== GAME_STATES.PLAYING) return;
     animTime += deltaTime;
+
+    // Player horizontal movement
+    let moveDir = 0;
+    if (keys.left) moveDir -= 1;
+    if (keys.right) moveDir += 1;
+
+    if (moveDir !== 0) {
+      player.facing = moveDir;
+      player.x += moveDir * player.speed * deltaTime;
+      const minX = 34 + player.width / 2;
+      const maxX = canvas.width - 34 - player.width / 2;
+      player.x = Math.max(minX, Math.min(maxX, player.x));
+    }
 
     for (const b of bubbles) {
       b.y -= b.speed * deltaTime;
@@ -605,6 +624,16 @@
   document.getElementById("menu-from-gameover-btn").addEventListener("click", () => initGame(false));
   document.getElementById("help-btn").addEventListener("click", () => helpModal.classList.remove("hidden"));
   document.getElementById("close-help-btn").addEventListener("click", () => helpModal.classList.add("hidden"));
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+  });
 
   initGame(false);
 })();
