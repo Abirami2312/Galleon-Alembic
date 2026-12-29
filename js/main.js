@@ -40,12 +40,24 @@
     width: 24,
     height: 36,
     speed: 170,
+    vy: 0,
+    gravity: 900,
+    jumpForce: -420,
+    onGround: true,
     facing: 1
   };
 
+  const PLATFORMS = [
+    { x: 34, y: 444, width: 412 },  // Lower wooden deck floor
+    { x: 34, y: 340, width: 104 },  // Elevated left platform
+    { x: 312, y: 300, width: 134 }, // Elevated right quarterdeck
+    { x: 110, y: 128, width: 260 }  // Suspended wooden walkway
+  ];
+
   const keys = {
     left: false,
-    right: false
+    right: false,
+    jump: false
   };
 
   // Atmospheric particles for sunken ship environment
@@ -157,6 +169,32 @@
       const minX = 34 + player.width / 2;
       const maxX = canvas.width - 34 - player.width / 2;
       player.x = Math.max(minX, Math.min(maxX, player.x));
+    }
+
+    // Jumping & Gravity
+    if (keys.jump && player.onGround) {
+      player.vy = player.jumpForce;
+      player.onGround = false;
+    }
+
+    const prevY = player.y;
+    player.vy += player.gravity * deltaTime;
+    player.y += player.vy * deltaTime;
+    player.onGround = false;
+
+    // Platform landing collision detection
+    if (player.vy >= 0) {
+      for (const p of PLATFORMS) {
+        const withinX =
+          player.x + player.width / 2 > p.x &&
+          player.x - player.width / 2 < p.x + p.width;
+        if (withinX && prevY <= p.y && player.y >= p.y) {
+          player.y = p.y;
+          player.vy = 0;
+          player.onGround = true;
+          break;
+        }
+      }
     }
 
     for (const b of bubbles) {
@@ -628,11 +666,16 @@
   window.addEventListener("keydown", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      keys.jump = true;
+      if (gameState === GAME_STATES.PLAYING) e.preventDefault();
+    }
   });
 
   window.addEventListener("keyup", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") keys.jump = false;
   });
 
   initGame(false);
