@@ -34,6 +34,14 @@
   let lastTimestamp = 0;
   let loopStarted = false;
 
+  const player = {
+    x: 84,
+    y: 444, // Standing on lower wooden deck floor (480 - 36)
+    width: 24,
+    height: 36,
+    facing: 1
+  };
+
   // Atmospheric particles for sunken ship environment
   const bubbles = Array.from({ length: 18 }, () => ({
     x: Math.random() * 480,
@@ -228,6 +236,9 @@
     // 4. Wooden floors, platforms, walkways & elevated structures
     drawWoodenStructures(w, h);
 
+    // 4b. Player sprite (idle)
+    drawPlayer();
+
     // 5. Seafloor sand & swaying kelp silhouettes
     ctx.fillStyle = "#0e1d2b";
     ctx.beginPath();
@@ -340,6 +351,51 @@
     ctx.moveTo(w - 110, walkY);
     ctx.lineTo(w - 130, 16);
     ctx.stroke();
+  }
+
+  function drawPlayer() {
+    const bob = Math.sin(animTime * 3) * 1.5;
+    const px = player.x;
+    const py = player.y + bob;
+
+    ctx.save();
+
+    // Boots
+    ctx.fillStyle = "#1a110b";
+    ctx.fillRect(px - 7, py - 6, 5, 6);
+    ctx.fillRect(px + 2, py - 6, 5, 6);
+
+    // Alchemist coat / torso
+    ctx.fillStyle = "#2b4c7e";
+    ctx.fillRect(px - 9, py - 24, 18, 18);
+
+    // Brass belt
+    ctx.fillStyle = "#e2b758";
+    ctx.fillRect(px - 9, py - 12, 18, 3);
+
+    // Head
+    ctx.fillStyle = "#f1c27d";
+    ctx.beginPath();
+    ctx.arc(px, py - 30, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pirate/Alchemist tricorn hat
+    ctx.fillStyle = "#1b1410";
+    ctx.beginPath();
+    ctx.moveTo(px - 12, py - 34);
+    ctx.lineTo(px + 12, py - 34);
+    ctx.lineTo(px + 6, py - 42);
+    ctx.lineTo(px - 6, py - 42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing Aether flask in hand
+    ctx.fillStyle = "#4fd1c5";
+    ctx.beginPath();
+    ctx.arc(px + 11 * player.facing, py - 15, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function renderAll() {
