@@ -22,6 +22,11 @@
   let isGameOver = false;
 
   // DOM Elements
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = 480;
+  canvas.height = 480;
+
   const gridEl = document.getElementById("grid");
   const hullValueEl = document.getElementById("hull-value");
   const hullBarEl = document.getElementById("hull-bar");
@@ -63,7 +68,42 @@
     statusMsgEl.textContent = msg;
   }
 
+  function renderCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle ocean-alembic background
+    const grad = ctx.createRadialGradient(
+      canvas.width / 2,
+      canvas.height / 2,
+      20,
+      canvas.width / 2,
+      canvas.height / 2,
+      canvas.width * 0.7
+    );
+    grad.addColorStop(0, "#152845");
+    grad.addColorStop(1, "#09111e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw 4x4 grid lines
+    const cellSize = canvas.width / GRID_SIZE;
+    ctx.strokeStyle = "#2a3f63";
+    ctx.lineWidth = 2;
+    for (let i = 1; i < GRID_SIZE; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * cellSize, 0);
+      ctx.lineTo(i * cellSize, canvas.height);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, i * cellSize);
+      ctx.lineTo(canvas.width, i * cellSize);
+      ctx.stroke();
+    }
+  }
+
   function renderAll() {
+    renderCanvas();
     renderGrid();
     renderHUD();
     renderQueue();
