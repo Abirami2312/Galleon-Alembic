@@ -96,6 +96,7 @@
   ];
   let currentVapor = VAPOR_FRACTIONS[0];
   let selectedPipe = 0;
+  let condensedLiquid = { left: 25, right: 25 };
 
   // Vapor particles traveling through the 3 alembic pipes (0: left, 1: right, 2: top)
   const vaporParticles = Array.from({ length: 9 }, (_, i) => ({
@@ -533,7 +534,9 @@
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
+      condenseVapor("left", 50);
+      condenseVapor("right", 50);
+      setStatus(`✅ Correct alignment! Condensed vapor into liquid (+75 Score, +${gainedAether} Aether)!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
@@ -653,24 +656,34 @@
     ctx.fillStyle = "#7a5c2e";
     ctx.fillRect(cx - 26, cy + 30, 52, 10);
 
-    // Collection Flasks (left & right on lower deck)
-    const flaskPositions = [cx - 72, cx + 72];
-    flaskPositions.forEach((fx, idx) => {
+    // Collection Flasks (left & right on lower deck) with condensed liquid level
+    const flaskPositions = [
+      { x: cx - 72, level: condensedLiquid.left, color: "rgba(79, 209, 197, 0.85)" },
+      { x: cx + 72, level: condensedLiquid.right, color: "rgba(226, 183, 88, 0.85)" }
+    ];
+    flaskPositions.forEach((flask) => {
       const fy = h - 46;
-      ctx.fillStyle = idx === 0 ? "rgba(79, 209, 197, 0.7)" : "rgba(226, 183, 88, 0.7)";
+      const r = 11;
+
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(flask.x, fy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      const fillHeight = (flask.level / 100) * (r * 2);
+      ctx.fillStyle = flask.color;
+      ctx.fillRect(flask.x - r, fy + r - fillHeight, r * 2, fillHeight);
+      ctx.restore();
 
       ctx.strokeStyle = "#cfd8e3";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
+      ctx.arc(flask.x, fy, r, 0, Math.PI * 2);
       ctx.stroke();
 
       // Flask neck
       ctx.fillStyle = "#8c5a32";
-      ctx.fillRect(fx - 4, fy - 16, 8, 6);
+      ctx.fillRect(flask.x - 4, fy - 16, 8, 6);
     });
 
     // Interaction prompt when player approaches machinery
@@ -753,7 +766,9 @@
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
+      condenseVapor("left", 50);
+      condenseVapor("right", 50);
+      setStatus(`✅ Correct alignment! Condensed vapor into liquid (+75 Score, +${gainedAether} Aether)!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
@@ -773,13 +788,25 @@
     return Math.abs(player.x - cx) < 90 && player.y > 220;
   }
 
+  function condenseVapor(side, amount) {
+    condensedLiquid[side] = Math.min(100, condensedLiquid[side] + amount);
+    if (condensedLiquid[side] >= 100) {
+      condensedLiquid[side] = 0;
+      const bonusAether = Math.min(MAX_AETHER - aether, 1);
+      aether += bonusAether;
+      score += 50;
+      setStatus(`💧 ${side === "left" ? "Aether" : "Solar"} flask condensed! +50 Score & +${bonusAether} Aether!`);
+    }
+  }
+
   function interactWithMachinery() {
     if (gameState !== GAME_STATES.PLAYING || !isNearMachinery()) return;
     if (selectedPipe === currentVapor.targetPipe) {
       const gainedAether = Math.min(MAX_AETHER - aether, 2);
       aether += gainedAether;
       score += 40;
-      setStatus(`✅ Directed ${currentVapor.name} through ${currentVapor.pipeLabel}! +40 Score & +${gainedAether} Aether.`);
+      setStatus(`✅ Condensed ${currentVapor.name} via ${currentVapor.pipeLabel}! +40 Score & +${gainedAether} Aether.`);
+      condenseVapor(selectedPipe === 1 ? "right" : "left", 35);
     } else {
       hull = Math.max(0, hull - 10);
       setStatus(`⚠️ Wrong pipe for ${currentVapor.name}! Backfire -10% Hull.`);
@@ -901,7 +928,9 @@
       const gainedAether = Math.min(MAX_AETHER - aether, 3);
       aether += gainedAether;
       score += 75;
-      setStatus(`✅ Correct alignment! +75 Score & +${gainedAether} Aether!`);
+      condenseVapor("left", 50);
+      condenseVapor("right", 50);
+      setStatus(`✅ Correct alignment! Condensed vapor into liquid (+75 Score, +${gainedAether} Aether)!`);
       // Scramble rings for next alignment
       puzzleRings.forEach((r, i) => {
         r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
