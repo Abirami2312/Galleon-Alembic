@@ -34,6 +34,24 @@
   let lastTimestamp = 0;
   let loopStarted = false;
 
+  // Atmospheric particles for sunken ship environment
+  const bubbles = Array.from({ length: 18 }, () => ({
+    x: Math.random() * 480,
+    y: Math.random() * 480,
+    r: 1.5 + Math.random() * 3.5,
+    speed: 18 + Math.random() * 28,
+    wobble: Math.random() * Math.PI * 2
+  }));
+
+  const motes = Array.from({ length: 24 }, () => ({
+    x: Math.random() * 480,
+    y: Math.random() * 480,
+    r: 1 + Math.random() * 1.5,
+    vx: (Math.random() - 0.5) * 10,
+    vy: (Math.random() - 0.5) * 8,
+    alpha: 0.2 + Math.random() * 0.45
+  }));
+
   // DOM Elements
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
@@ -113,6 +131,24 @@
   function update(deltaTime) {
     if (gameState !== GAME_STATES.PLAYING) return;
     animTime += deltaTime;
+
+    for (const b of bubbles) {
+      b.y -= b.speed * deltaTime;
+      b.x += Math.sin(animTime * 2 + b.wobble) * 10 * deltaTime;
+      if (b.y < -10) {
+        b.y = canvas.height + 10;
+        b.x = Math.random() * canvas.width;
+      }
+    }
+
+    for (const m of motes) {
+      m.x += m.vx * deltaTime;
+      m.y += m.vy * deltaTime;
+      if (m.x < 0) m.x = canvas.width;
+      if (m.x > canvas.width) m.x = 0;
+      if (m.y < 0) m.y = canvas.height;
+      if (m.y > canvas.height) m.y = 0;
+    }
   }
 
   function gameLoop(timestamp) {
@@ -130,36 +166,116 @@
   }
 
   function renderCanvas() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
 
-    // Subtle animated ocean-alembic background
-    const pulse = 0.5 + 0.5 * Math.sin(animTime * 2);
-    const grad = ctx.createRadialGradient(
-      canvas.width / 2,
-      canvas.height / 2,
-      20 + pulse * 12,
-      canvas.width / 2,
-      canvas.height / 2,
-      canvas.width * 0.7
-    );
-    grad.addColorStop(0, aether >= 5 ? "#1b3a5c" : "#152845");
-    grad.addColorStop(1, "#09111e");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 1. Deep ocean backdrop
+    const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
+    oceanGrad.addColorStop(0, "#0b243d");
+    oceanGrad.addColorStop(0.55, "#071628");
+    oceanGrad.addColorStop(1, "#030912");
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, 0, w, h);
 
-    // Draw 4x4 grid lines
-    const cellSize = canvas.width / GRID_SIZE;
-    ctx.strokeStyle = "#2a3f63";
+    // 2. Volumetric ocean light rays from above
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const sway = Math.sin(animTime * 0.6 + i * 1.4) * 18;
+      const rayX = 70 + i * 110 + sway;
+      const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 40, h * 0.85);
+      rayGrad.addColorStop(0, "rgba(79, 209, 197, 0.14)");
+      rayGrad.addColorStop(1, "rgba(79, 209, 197, 0)");
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(rayX - 24, 0);
+      ctx.lineTo(rayX + 24, 0);
+      ctx.lineTo(rayX + 95, h * 0.85);
+      ctx.lineTo(rayX - 5, h * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Sunken pirate ship wooden walls (left & right hull planks)
+    const wallWidth = 34;
+    const plankColors = ["#2b1a12", "#23150e", "#311e14"];
+    const plankHeight = 48;
+    for (let y = 0; y < h; y += plankHeight) {
+      const idx = Math.floor(y / plankHeight) % plankColors.length;
+      ctx.fillStyle = plankColors[idx];
+      ctx.fillRect(0, y, wallWidth, plankHeight - 2);
+      ctx.fillRect(w - wallWidth, y, wallWidth, plankHeight - 2);
+
+      // Plank seams & brass rivets
+      ctx.fillStyle = "#140b07";
+      ctx.fillRect(0, y + plankHeight - 2, wallWidth, 2);
+      ctx.fillRect(w - wallWidth, y + plankHeight - 2, wallWidth, 2);
+
+      ctx.fillStyle = "#7a5c2e";
+      ctx.beginPath();
+      ctx.arc(wallWidth - 8, y + 10, 2, 0, Math.PI * 2);
+      ctx.arc(w - wallWidth + 8, y + 10, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Top wooden deck beam
+    ctx.fillStyle = "#1e120c";
+    ctx.fillRect(0, 0, w, 16);
+    ctx.fillStyle = "#3a2419";
+    ctx.fillRect(0, 14, w, 3);
+
+    // 4. Seafloor sand & swaying kelp silhouettes
+    ctx.fillStyle = "#0e1d2b";
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.quadraticCurveTo(w * 0.3, h - 22, w * 0.65, h - 10);
+    ctx.quadraticCurveTo(w * 0.85, h - 4, w, h - 18);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(42, 110, 92, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    for (let k = 0; k < 5; k++) {
+      const baseX = 52 + k * 92;
+      const sway = Math.sin(animTime * 1.5 + k) * 10;
+      ctx.beginPath();
+      ctx.moveTo(baseX, h - 8);
+      ctx.quadraticCurveTo(baseX + sway, h - 38, baseX + sway * 1.3, h - 68);
+      ctx.stroke();
+    }
+
+    // 5. Atmospheric bubbles & marine motes
+    for (const b of bubbles) {
+      ctx.strokeStyle = "rgba(160, 235, 245, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    for (const m of motes) {
+      ctx.fillStyle = `rgba(120, 230, 215, ${m.alpha})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. 4x4 Alembic Grid lines
+    const cellSize = w / GRID_SIZE;
+    ctx.strokeStyle = "rgba(79, 209, 197, 0.22)";
     ctx.lineWidth = 2;
     for (let i = 1; i < GRID_SIZE; i++) {
       ctx.beginPath();
       ctx.moveTo(i * cellSize, 0);
-      ctx.lineTo(i * cellSize, canvas.height);
+      ctx.lineTo(i * cellSize, h);
       ctx.stroke();
 
       ctx.beginPath();
       ctx.moveTo(0, i * cellSize);
-      ctx.lineTo(canvas.width, i * cellSize);
+      ctx.lineTo(w, i * cellSize);
       ctx.stroke();
     }
   }
