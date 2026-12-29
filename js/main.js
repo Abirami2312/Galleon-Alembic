@@ -510,7 +510,40 @@
       ctx.fillRect(fx - 4, fy - 16, 8, 6);
     });
 
+    // Interaction prompt when player approaches machinery
+    if (gameState === GAME_STATES.PLAYING && isNearMachinery()) {
+      ctx.fillStyle = "rgba(9, 17, 30, 0.85)";
+      ctx.fillRect(cx - 64, cy - 64, 128, 22);
+      ctx.strokeStyle = "#e2b758";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - 64, cy - 64, 128, 22);
+
+      ctx.fillStyle = "#f4efe6";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("[E] Distill Aether", cx, cy - 53);
+    }
+
     ctx.restore();
+  }
+
+  function isNearMachinery() {
+    const cx = canvas.width / 2;
+    return Math.abs(player.x - cx) < 90 && player.y > 220;
+  }
+
+  function interactWithMachinery() {
+    if (gameState !== GAME_STATES.PLAYING || !isNearMachinery()) return;
+    if (aether < MAX_AETHER) {
+      aether += 1;
+      score += 15;
+      setStatus("⚗️ Distilled +1 Aether & +15 Score from the Alembic!");
+    } else {
+      score += 10;
+      setStatus("⚗️ Aether full! Refined +10 Score from the Alembic.");
+    }
+    renderHUD();
   }
 
   function drawPlayer() {
@@ -772,6 +805,9 @@
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       keys.jump = true;
       if (gameState === GAME_STATES.PLAYING) e.preventDefault();
+    }
+    if (e.code === "KeyE") {
+      interactWithMachinery();
     }
   });
 
