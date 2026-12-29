@@ -60,6 +60,15 @@
     jump: false
   };
 
+  // Concentric rotating puzzle rings around the central Alembic chamber
+  // Positions: 0 = Top (target), 1 = Right, 2 = Bottom, 3 = Left
+  const puzzleRings = [
+    { radius: 44, position: 1, target: 0 },
+    { radius: 56, position: 2, target: 0 },
+    { radius: 68, position: 3, target: 0 }
+  ];
+  let activeRingIndex = 0;
+
   // Atmospheric particles for sunken ship environment
   const bubbles = Array.from({ length: 18 }, () => ({
     x: Math.random() * 480,
@@ -439,6 +448,62 @@
     ctx.restore();
   }
 
+  function drawPuzzleRings(cx, cy) {
+    // Target alignment marker at top (-PI/2)
+    ctx.fillStyle = "#e2b758";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 76);
+    ctx.lineTo(cx - 5, cy - 84);
+    ctx.lineTo(cx + 5, cy - 84);
+    ctx.closePath();
+    ctx.fill();
+
+    puzzleRings.forEach((ring, idx) => {
+      const isAligned = ring.position === ring.target;
+      const isSelected = idx === activeRingIndex;
+      ctx.strokeStyle = isAligned
+        ? "rgba(79, 209, 197, 0.85)"
+        : isSelected
+          ? "rgba(226, 183, 88, 0.85)"
+          : "rgba(140, 90, 50, 0.6)";
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Current alignment notch on ring
+      const angle = ring.position * (Math.PI / 2) - Math.PI / 2;
+      const nx = cx + Math.cos(angle) * ring.radius;
+      const ny = cy + Math.sin(angle) * ring.radius;
+      ctx.fillStyle = isAligned ? "#4fd1c5" : "#e2b758";
+      ctx.beginPath();
+      ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+    if (gameState !== GAME_STATES.PLAYING) return;
+    const ring = puzzleRings[ringIdx];
+    ring.position = (ring.position + 1) % 4;
+    activeRingIndex = (ringIdx + 1) % puzzleRings.length;
+
+    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    if (allAligned) {
+      const gainedAether = Math.min(MAX_AETHER - aether, 3);
+      aether += gainedAether;
+      score += 75;
+      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      // Scramble rings for next alignment
+      puzzleRings.forEach((r, i) => {
+        r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
+      });
+    } else {
+      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+    }
+    renderHUD();
+  }
+
   function drawCentralMachinery(w, h) {
     const cx = w / 2;
     const cy = h / 2 - 8;
@@ -486,6 +551,9 @@
     ctx.arc(cx, cy, 34, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Rotating puzzle rings with alignment positions
+    drawPuzzleRings(cx, cy);
+
     // Chamber brass pedestal
     ctx.fillStyle = "#7a5c2e";
     ctx.fillRect(cx - 26, cy + 30, 52, 10);
@@ -526,6 +594,62 @@
     }
 
     ctx.restore();
+  }
+
+  function drawPuzzleRings(cx, cy) {
+    // Target alignment marker at top (-PI/2)
+    ctx.fillStyle = "#e2b758";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 76);
+    ctx.lineTo(cx - 5, cy - 84);
+    ctx.lineTo(cx + 5, cy - 84);
+    ctx.closePath();
+    ctx.fill();
+
+    puzzleRings.forEach((ring, idx) => {
+      const isAligned = ring.position === ring.target;
+      const isSelected = idx === activeRingIndex;
+      ctx.strokeStyle = isAligned
+        ? "rgba(79, 209, 197, 0.85)"
+        : isSelected
+          ? "rgba(226, 183, 88, 0.85)"
+          : "rgba(140, 90, 50, 0.6)";
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Current alignment notch on ring
+      const angle = ring.position * (Math.PI / 2) - Math.PI / 2;
+      const nx = cx + Math.cos(angle) * ring.radius;
+      const ny = cy + Math.sin(angle) * ring.radius;
+      ctx.fillStyle = isAligned ? "#4fd1c5" : "#e2b758";
+      ctx.beginPath();
+      ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+    if (gameState !== GAME_STATES.PLAYING) return;
+    const ring = puzzleRings[ringIdx];
+    ring.position = (ring.position + 1) % 4;
+    activeRingIndex = (ringIdx + 1) % puzzleRings.length;
+
+    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    if (allAligned) {
+      const gainedAether = Math.min(MAX_AETHER - aether, 3);
+      aether += gainedAether;
+      score += 75;
+      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      // Scramble rings for next alignment
+      puzzleRings.forEach((r, i) => {
+        r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
+      });
+    } else {
+      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+    }
+    renderHUD();
   }
 
   function isNearMachinery() {
@@ -589,6 +713,62 @@
     ctx.fill();
 
     ctx.restore();
+  }
+
+  function drawPuzzleRings(cx, cy) {
+    // Target alignment marker at top (-PI/2)
+    ctx.fillStyle = "#e2b758";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 76);
+    ctx.lineTo(cx - 5, cy - 84);
+    ctx.lineTo(cx + 5, cy - 84);
+    ctx.closePath();
+    ctx.fill();
+
+    puzzleRings.forEach((ring, idx) => {
+      const isAligned = ring.position === ring.target;
+      const isSelected = idx === activeRingIndex;
+      ctx.strokeStyle = isAligned
+        ? "rgba(79, 209, 197, 0.85)"
+        : isSelected
+          ? "rgba(226, 183, 88, 0.85)"
+          : "rgba(140, 90, 50, 0.6)";
+      ctx.lineWidth = isSelected ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Current alignment notch on ring
+      const angle = ring.position * (Math.PI / 2) - Math.PI / 2;
+      const nx = cx + Math.cos(angle) * ring.radius;
+      const ny = cy + Math.sin(angle) * ring.radius;
+      ctx.fillStyle = isAligned ? "#4fd1c5" : "#e2b758";
+      ctx.beginPath();
+      ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+    if (gameState !== GAME_STATES.PLAYING) return;
+    const ring = puzzleRings[ringIdx];
+    ring.position = (ring.position + 1) % 4;
+    activeRingIndex = (ringIdx + 1) % puzzleRings.length;
+
+    const allAligned = puzzleRings.every((r) => r.position === r.target);
+    if (allAligned) {
+      const gainedAether = Math.min(MAX_AETHER - aether, 3);
+      aether += gainedAether;
+      score += 75;
+      setStatus(`✨ Rings Aligned! +75 Score & +${gainedAether} Aether!`);
+      // Scramble rings for next alignment
+      puzzleRings.forEach((r, i) => {
+        r.position = (i + 1 + Math.floor(Math.random() * 2)) % 4;
+      });
+    } else {
+      setStatus(`Rotated Ring ${ringIdx + 1} (press [R] to rotate next ring).`);
+    }
+    renderHUD();
   }
 
   function renderAll() {
@@ -808,6 +988,9 @@
     }
     if (e.code === "KeyE") {
       interactWithMachinery();
+    }
+    if (e.code === "KeyR") {
+      rotatePuzzleRing();
     }
   });
 
