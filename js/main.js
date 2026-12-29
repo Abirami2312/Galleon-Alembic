@@ -293,6 +293,9 @@
     // 4. Wooden floors, platforms, walkways & elevated structures
     drawWoodenStructures(w, h);
 
+    // 4a. Central Alembic Machinery (pipes, chamber, gears, collection flasks)
+    drawCentralMachinery(w, h);
+
     // 4b. Player sprite (idle)
     drawPlayer();
 
@@ -408,6 +411,106 @@
     ctx.moveTo(w - 110, walkY);
     ctx.lineTo(w - 130, 16);
     ctx.stroke();
+  }
+
+  function drawGear(cx, cy, radius, teeth, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#b88a36";
+    ctx.strokeStyle = "#6e4e18";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i++) {
+      const r = i % 2 === 0 ? radius : radius - 5;
+      const a = (i * Math.PI) / teeth;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#1a120b";
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCentralMachinery(w, h) {
+    const cx = w / 2;
+    const cy = h / 2 - 8;
+
+    // Copper & brass pipes connecting chamber to flasks & upper deck
+    ctx.save();
+    ctx.strokeStyle = "#8c5a32";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    // Left pipe to left flask
+    ctx.moveTo(cx - 32, cy + 12);
+    ctx.lineTo(cx - 72, cy + 12);
+    ctx.lineTo(cx - 72, h - 54);
+    // Right pipe to right flask
+    ctx.moveTo(cx + 32, cy + 12);
+    ctx.lineTo(cx + 72, cy + 12);
+    ctx.lineTo(cx + 72, h - 54);
+    // Top condenser pipe
+    ctx.moveTo(cx, cy - 36);
+    ctx.lineTo(cx, 136);
+    ctx.stroke();
+
+    // Pipe brass flanges
+    ctx.fillStyle = "#d4a347";
+    ctx.fillRect(cx - 78, cy + 8, 12, 8);
+    ctx.fillRect(cx + 66, cy + 8, 12, 8);
+    ctx.fillRect(cx - 6, cy - 42, 12, 8);
+
+    // Interlocking rotating gears
+    drawGear(cx - 46, cy - 22, 16, 8, animTime * 1.1);
+    drawGear(cx + 46, cy - 22, 14, 7, -animTime * 1.25);
+
+    // Central Alembic Chamber (glass dome + brass base)
+    const glowAlpha = 0.25 + 0.15 * Math.sin(animTime * 3);
+    ctx.fillStyle = `rgba(79, 209, 197, ${glowAlpha})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#d4a347";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Chamber brass pedestal
+    ctx.fillStyle = "#7a5c2e";
+    ctx.fillRect(cx - 26, cy + 30, 52, 10);
+
+    // Collection Flasks (left & right on lower deck)
+    const flaskPositions = [cx - 72, cx + 72];
+    flaskPositions.forEach((fx, idx) => {
+      const fy = h - 46;
+      ctx.fillStyle = idx === 0 ? "rgba(79, 209, 197, 0.7)" : "rgba(226, 183, 88, 0.7)";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#cfd8e3";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Flask neck
+      ctx.fillStyle = "#8c5a32";
+      ctx.fillRect(fx - 4, fy - 16, 8, 6);
+    });
+
+    ctx.restore();
   }
 
   function drawPlayer() {
