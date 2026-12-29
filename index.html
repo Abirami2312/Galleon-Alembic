@@ -3,17 +3,119 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Galleon Alembic</title>
+  <title>Galleon Alembic — Nautical Alchemy Puzzle</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <h1>Galleon Alembic</h1>
-  </header>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⚗️</span>
+        <div>
+          <h1>Galleon Alembic</h1>
+          <p class="subtitle">Brew elements. Power the ship. Survive the abyss.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="help-btn" class="btn btn-secondary" type="button">How to Play</button>
+        <button id="restart-btn" class="btn btn-primary" type="button">New Voyage</button>
+      </div>
+    </header>
 
-  <main>
-    <p>Project setup complete.</p>
-  </main>
+    <section class="hud" aria-label="Ship Status">
+      <div class="hud-card">
+        <span class="hud-label">Hull Integrity</span>
+        <div class="hud-value-row">
+          <span id="hull-value" class="hud-value">100%</span>
+          <div class="bar-track"><div id="hull-bar" class="bar-fill hull-fill" style="width: 100%"></div></div>
+        </div>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Aether Charge</span>
+        <div class="hud-value-row">
+          <span id="aether-value" class="hud-value">0 / 10</span>
+          <div class="bar-track"><div id="aether-bar" class="bar-fill aether-fill" style="width: 0%"></div></div>
+        </div>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Score</span>
+        <span id="score-value" class="hud-value gold">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Sea Hazard</span>
+        <span id="hazard-value" class="hud-value hazard">Calm (3 turns)</span>
+      </div>
+    </section>
+
+    <main class="game-layout">
+      <section class="board-section" aria-label="Alembic Grid">
+        <div id="grid" class="alembic-grid" role="grid" aria-label="4 by 4 Alembic Grid"></div>
+        <p id="status-msg" class="status-msg" aria-live="polite">
+          Click any empty cell to place your current essence.
+        </p>
+      </section>
+
+      <aside class="control-panel">
+        <div class="panel-card">
+          <h2>Current Essence</h2>
+          <div class="queue-row">
+            <div class="essence-slot current" id="current-essence" aria-label="Current essence"></div>
+            <div class="queue-arrow" aria-hidden="true">←</div>
+            <div class="essence-slot next" id="next-essence" aria-label="Next essence"></div>
+          </div>
+          <p class="hint">Place <strong>3 in a row</strong> (horiz/vert) to transmute into Aether &amp; Score.</p>
+        </div>
+
+        <div class="panel-card">
+          <h2>Ship Actions</h2>
+          <div class="actions-stack">
+            <button id="cannon-btn" class="btn btn-action" type="button" disabled>
+              <span>🔥 Fire Aether Cannon</span>
+              <small>Cost: 5 Aether • Clears 1 hazard or 2 random tiles (+50 pts)</small>
+            </button>
+            <button id="repair-btn" class="btn btn-action" type="button" disabled>
+              <span>🛠️ Distill Hull Patch</span>
+              <small>Cost: 4 Aether • Restores +25% Hull</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-card recipes">
+          <h2>Alchemist's Guide</h2>
+          <ul>
+            <li><span class="dot fire"></span><strong>Fire</strong> + <span class="dot fire"></span><span class="dot fire"></span> = <strong>+3 Aether</strong></li>
+            <li><span class="dot water"></span><strong>Water</strong> + <span class="dot water"></span><span class="dot water"></span> = <strong>+3 Aether</strong></li>
+            <li><span class="dot wind"></span><strong>Wind</strong> + <span class="dot wind"></span><span class="dot wind"></span> = <strong>+3 Aether</strong></li>
+            <li><span class="dot earth"></span><strong>Earth</strong> + <span class="dot earth"></span><span class="dot earth"></span> = <strong>+3 Aether</strong></li>
+          </ul>
+          <p class="hint">Every 4 turns, a <strong>Sea Hazard</strong> strikes for 20% Hull unless you fire the Aether Cannon!</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h2 id="modal-title">How to Play Galleon Alembic</h2>
+      <ol>
+        <li><strong>Place Essences:</strong> Click any empty slot on the 4×4 Alembic Grid to drop your current element.</li>
+        <li><strong>Transmute:</strong> Line up <strong>3 or more</strong> matching elements horizontally or vertically to clear them, earn <strong>Score</strong>, and charge <strong>Aether</strong>.</li>
+        <li><strong>Survive the Sea:</strong> Every 4 turns, a Sea Hazard damages your Hull (-20%). Spend Aether to <strong>Fire the Cannon</strong> (delays/clears hazards) or <strong>Repair Hull</strong>.</li>
+      </ol>
+      <button id="close-help-btn" class="btn btn-primary" type="button">Got It, Set Sail!</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card">
+      <h2 id="gameover-title">Voyage Ended</h2>
+      <p id="gameover-reason">Your galleon succumbed to the abyss.</p>
+      <p class="final-score">Final Score: <strong id="final-score-value">0</strong></p>
+      <button id="play-again-btn" class="btn btn-primary" type="button">Sail Again</button>
+    </div>
+  </div>
 
   <script src="js/main.js"></script>
 </body>

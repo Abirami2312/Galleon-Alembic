@@ -1,4 +1,259 @@
-// Main application script
-document.addEventListener("DOMContentLoaded", () => {
-  console.log("Galleon Alembic initialized.");
-});
+(() => {
+  const GRID_SIZE = 4;
+  const MAX_AETHER = 10;
+  const HAZARD_INTERVAL = 4;
+
+  const ELEMENTS = [
+    { id: "fire", symbol: "🔥", name: "Fire" },
+    { id: "water", symbol: "💧", name: "Water" },
+    { id: "wind", symbol: "🌪️", name: "Wind" },
+    { id: "earth", symbol: "🌿", name: "Earth" }
+  ];
+
+  const HAZARDS = ["Kraken Tentacle", "Maelstrom", "Ghost Galleon", "Abyssal Reef"];
+
+  let grid = [];
+  let hull = 100;
+  let aether = 0;
+  let score = 0;
+  let turnsUntilHazard = HAZARD_INTERVAL;
+  let currentElement = null;
+  let nextElement = null;
+  let isGameOver = false;
+
+  // DOM Elements
+  const gridEl = document.getElementById("grid");
+  const hullValueEl = document.getElementById("hull-value");
+  const hullBarEl = document.getElementById("hull-bar");
+  const aetherValueEl = document.getElementById("aether-value");
+  const aetherBarEl = document.getElementById("aether-bar");
+  const scoreValueEl = document.getElementById("score-value");
+  const hazardValueEl = document.getElementById("hazard-value");
+  const currentEssenceEl = document.getElementById("current-essence");
+  const nextEssenceEl = document.getElementById("next-essence");
+  const statusMsgEl = document.getElementById("status-msg");
+  const cannonBtn = document.getElementById("cannon-btn");
+  const repairBtn = document.getElementById("repair-btn");
+
+  const helpModal = document.getElementById("help-modal");
+  const gameoverModal = document.getElementById("gameover-modal");
+  const gameoverReasonEl = document.getElementById("gameover-reason");
+  const finalScoreEl = document.getElementById("final-score-value");
+
+  function randomElement() {
+    return ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
+  }
+
+  function initGame() {
+    grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+    hull = 100;
+    aether = 0;
+    score = 0;
+    turnsUntilHazard = HAZARD_INTERVAL;
+    isGameOver = false;
+    currentElement = randomElement();
+    nextElement = randomElement();
+
+    gameoverModal.classList.add("hidden");
+    setStatus("Click any empty cell to place your current essence.");
+    renderAll();
+  }
+
+  function setStatus(msg) {
+    statusMsgEl.textContent = msg;
+  }
+
+  function renderAll() {
+    renderGrid();
+    renderHUD();
+    renderQueue();
+  }
+
+  function renderGrid() {
+    gridEl.innerHTML = "";
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const cellData = grid[r][c];
+        const cellBtn = document.createElement("button");
+        cellBtn.type = "button";
+        cellBtn.className = "cell" + (cellData ? " filled" : "");
+        cellBtn.setAttribute("role", "gridcell");
+        cellBtn.setAttribute("aria-label", cellData ? `${cellData.name} at row ${r + 1} col ${c + 1}` : `Empty cell row ${r + 1} col ${c + 1}`);
+
+        if (cellData) {
+          cellBtn.innerHTML = `<span>${cellData.symbol}</span><span class="cell-label">${cellData.name}</span>`;
+        } else {
+          cellBtn.addEventListener("click", () => handleCellClick(r, c));
+        }
+
+        gridEl.appendChild(cellBtn);
+      }
+    }
+  }
+
+  function renderHUD() {
+    hullValueEl.textContent = `${hull}%`;
+    hullBarEl.style.width = `${hull}%`;
+
+    aetherValueEl.textContent = `${aether} / ${MAX_AETHER}`;
+    aetherBarEl.style.width = `${(aether / MAX_AETHER) * 100}%`;
+
+    scoreValueEl.textContent = score;
+
+    if (turnsUntilHazard <= 1) {
+      hazardValueEl.textContent = "Imminent! (Next turn)";
+      hazardValueEl.classList.add("warning");
+    } else {
+      hazardValueEl.textContent = `Calm (${turnsUntilHazard} turns)`;
+      hazardValueEl.classList.remove("warning");
+    }
+
+    cannonBtn.disabled = isGameOver || aether < 5;
+    repairBtn.disabled = isGameOver || aether < 4 || hull >= 100;
+  }
+
+  function renderQueue() {
+    currentEssenceEl.innerHTML = `<span>${currentElement.symbol}</span><span class="cell-label">${currentElement.name}</span>`;
+    nextEssenceEl.innerHTML = `<span>${nextElement.symbol}</span>`;
+  }
+
+  function handleCellClick(r, c) {
+    if (isGameOver || grid[r][c] !== null) return;
+
+    grid[r][c] = currentElement;
+    currentElement = nextElement;
+    nextElement = randomElement();
+
+    const clearedCount = checkAndClearMatches();
+    if (clearedCount > 0) {
+      const gainedAether = Math.min(MAX_AETHER - aether, clearedCount);
+      aether += gainedAether;
+      const gainedScore = clearedCount * 30;
+      score += gainedScore;
+      setStatus(`Transmuted ${clearedCount} essences! +${gainedScore} Score, +${gainedAether} Aether.`);
+    } else {
+      setStatus(`Placed ${grid[r][c].name}.`);
+    }
+
+    advanceTurn();
+    renderAll();
+    checkEndConditions();
+  }
+
+  function checkAndClearMatches() {
+    const toClear = new Set();
+
+    // Horizontal matches (3+)
+    for (let r = 0; r < GRID_SIZE; r++) {
+      let run = 1;
+      for (let c = 1; c < GRID_SIZE; c++) {
+        if (grid[r][c] && grid[r][c - 1] && grid[r][c].id === grid[r][c - 1].id) {
+          run++;
+        } else {
+          if (run >= 3) {
+            for (let k = c - run; k < c; k++) toClear.add(`${r},${k}`);
+          }
+          run = 1;
+        }
+      }
+      if (run >= 3) {
+        for (let k = GRID_SIZE - run; k < GRID_SIZE; k++) toClear.add(`${r},${k}`);
+      }
+    }
+
+    // Vertical matches (3+)
+    for (let c = 0; c < GRID_SIZE; c++) {
+      let run = 1;
+      for (let r = 1; r < GRID_SIZE; r++) {
+        if (grid[r][c] && grid[r - 1][c] && grid[r][c].id === grid[r - 1][c].id) {
+          run++;
+        } else {
+          if (run >= 3) {
+            for (let k = r - run; k < r; k++) toClear.add(`${k},${c}`);
+          }
+          run = 1;
+        }
+      }
+      if (run >= 3) {
+        for (let k = GRID_SIZE - run; k < GRID_SIZE; k++) toClear.add(`${k},${c}`);
+      }
+    }
+
+    toClear.forEach((key) => {
+      const [r, c] = key.split(",").map(Number);
+      grid[r][c] = null;
+    });
+
+    return toClear.size;
+  }
+
+  function advanceTurn() {
+    turnsUntilHazard--;
+    if (turnsUntilHazard <= 0) {
+      const hazard = HAZARDS[Math.floor(Math.random() * HAZARDS.length)];
+      hull = Math.max(0, hull - 20);
+      turnsUntilHazard = HAZARD_INTERVAL;
+      setStatus(`⚠️ ${hazard} struck the galleon! -20% Hull.`);
+    }
+  }
+
+  function checkEndConditions() {
+    if (hull <= 0) {
+      endGame("Your galleon's hull was shattered by the abyss.");
+      return;
+    }
+
+    const hasEmpty = grid.some((row) => row.some((cell) => cell === null));
+    if (!hasEmpty) {
+      endGame("The Alembic Grid overflowed with unrefined essences!");
+    }
+  }
+
+  function endGame(reason) {
+    isGameOver = true;
+    gameoverReasonEl.textContent = reason;
+    finalScoreEl.textContent = score;
+    gameoverModal.classList.remove("hidden");
+    renderHUD();
+  }
+
+  // Ship Actions
+  cannonBtn.addEventListener("click", () => {
+    if (isGameOver || aether < 5) return;
+    aether -= 5;
+    score += 50;
+    turnsUntilHazard = HAZARD_INTERVAL;
+
+    // Clear up to 2 random filled tiles to give breathing room
+    const filled = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (grid[r][c] !== null) filled.push([r, c]);
+      }
+    }
+    for (let i = 0; i < 2 && filled.length > 0; i++) {
+      const idx = Math.floor(Math.random() * filled.length);
+      const [r, c] = filled.splice(idx, 1)[0];
+      grid[r][c] = null;
+    }
+
+    setStatus("🔥 Aether Cannon fired! Hazard repelled (+50 Score).");
+    renderAll();
+  });
+
+  repairBtn.addEventListener("click", () => {
+    if (isGameOver || aether < 4 || hull >= 100) return;
+    aether -= 4;
+    hull = Math.min(100, hull + 25);
+    setStatus("🛠️ Hull patched! +25% Hull Integrity.");
+    renderAll();
+  });
+
+  // Modals & Controls
+  document.getElementById("restart-btn").addEventListener("click", initGame);
+  document.getElementById("play-again-btn").addEventListener("click", initGame);
+  document.getElementById("help-btn").addEventListener("click", () => helpModal.classList.remove("hidden"));
+  document.getElementById("close-help-btn").addEventListener("click", () => helpModal.classList.add("hidden"));
+
+  initGame();
+})();
