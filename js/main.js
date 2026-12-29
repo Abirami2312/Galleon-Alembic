@@ -88,6 +88,14 @@
     alpha: 0.2 + Math.random() * 0.45
   }));
 
+  // Vapor particles traveling through the 3 alembic pipes (0: left, 1: right, 2: top)
+  const vaporParticles = Array.from({ length: 9 }, (_, i) => ({
+    pipe: i % 3,
+    t: (i / 9),
+    speed: 0.35 + (i % 3) * 0.08,
+    r: 3 + (i % 2)
+  }));
+
   // DOM Elements
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
@@ -226,6 +234,10 @@
       if (m.x > canvas.width) m.x = 0;
       if (m.y < 0) m.y = canvas.height;
       if (m.y > canvas.height) m.y = 0;
+    }
+
+    for (const v of vaporParticles) {
+      v.t = (v.t + v.speed * deltaTime) % 1;
     }
   }
 
@@ -556,6 +568,44 @@
     ctx.fillRect(cx - 78, cy + 8, 12, 8);
     ctx.fillRect(cx + 66, cy + 8, 12, 8);
     ctx.fillRect(cx - 6, cy - 42, 12, 8);
+
+    // Moving vapor particles inside the pipes
+    for (const v of vaporParticles) {
+      let vx, vy;
+      if (v.pipe === 0) {
+        // Left pipe: horizontal (0..0.25) then vertical down (0.25..1)
+        if (v.t < 0.25) {
+          const p = v.t / 0.25;
+          vx = cx - 32 - 40 * p;
+          vy = cy + 12;
+        } else {
+          const p = (v.t - 0.25) / 0.75;
+          vx = cx - 72;
+          vy = cy + 12 + (h - 54 - (cy + 12)) * p;
+        }
+        ctx.fillStyle = "rgba(79, 209, 197, 0.85)";
+      } else if (v.pipe === 1) {
+        // Right pipe: horizontal (0..0.25) then vertical down (0.25..1)
+        if (v.t < 0.25) {
+          const p = v.t / 0.25;
+          vx = cx + 32 + 40 * p;
+          vy = cy + 12;
+        } else {
+          const p = (v.t - 0.25) / 0.75;
+          vx = cx + 72;
+          vy = cy + 12 + (h - 54 - (cy + 12)) * p;
+        }
+        ctx.fillStyle = "rgba(226, 183, 88, 0.85)";
+      } else {
+        // Top condenser pipe: vertical up
+        vx = cx;
+        vy = cy - 36 + (136 - (cy - 36)) * v.t;
+        ctx.fillStyle = "rgba(160, 235, 245, 0.8)";
+      }
+      ctx.beginPath();
+      ctx.arc(vx, vy, v.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Interlocking rotating gears
     drawGear(cx - 46, cy - 22, 16, 8, animTime * 1.1);
