@@ -225,7 +225,10 @@
     ctx.fillStyle = "#3a2419";
     ctx.fillRect(0, 14, w, 3);
 
-    // 4. Seafloor sand & swaying kelp silhouettes
+    // 4. Wooden floors, platforms, walkways & elevated structures
+    drawWoodenStructures(w, h);
+
+    // 5. Seafloor sand & swaying kelp silhouettes
     ctx.fillStyle = "#0e1d2b";
     ctx.beginPath();
     ctx.moveTo(0, h);
@@ -278,6 +281,65 @@
       ctx.lineTo(w, i * cellSize);
       ctx.stroke();
     }
+  }
+
+  function drawWoodenStructures(w, h) {
+    // Lower wooden deck floor
+    const floorY = h - 36;
+    ctx.fillStyle = "#332016";
+    ctx.fillRect(34, floorY, w - 68, 14);
+    ctx.fillStyle = "#472d1f";
+    ctx.fillRect(34, floorY, w - 68, 3);
+
+    // Floor plank dividers
+    ctx.fillStyle = "#1c100a";
+    for (let x = 58; x < w - 34; x += 36) {
+      ctx.fillRect(x, floorY, 2, 14);
+    }
+
+    // Elevated left platform + support post
+    ctx.fillStyle = "#26170f";
+    ctx.fillRect(58, h - 132, 10, 96);
+    ctx.fillStyle = "#3b2519";
+    ctx.fillRect(34, h - 140, 104, 10);
+    ctx.fillStyle = "#523424";
+    ctx.fillRect(34, h - 140, 104, 2);
+
+    // Elevated right quarterdeck structure + railing
+    const deckX = w - 168;
+    const deckY = h - 180;
+    ctx.fillStyle = "#26170f";
+    ctx.fillRect(deckX + 12, deckY + 10, 10, floorY - (deckY + 10));
+    ctx.fillRect(w - 54, deckY + 10, 10, floorY - (deckY + 10));
+    ctx.fillStyle = "#3b2519";
+    ctx.fillRect(deckX, deckY, 134, 12);
+    ctx.fillStyle = "#523424";
+    ctx.fillRect(deckX, deckY, 134, 2);
+
+    // Quarterdeck railing
+    ctx.strokeStyle = "#4d3222";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(deckX + 4, deckY - 14);
+    ctx.lineTo(w - 38, deckY - 14);
+    for (let rx = deckX + 8; rx <= w - 42; rx += 22) {
+      ctx.moveTo(rx, deckY);
+      ctx.lineTo(rx, deckY - 14);
+    }
+    ctx.stroke();
+
+    // Suspended wooden walkway connecting upper levels
+    const walkY = 128;
+    ctx.fillStyle = "#362217";
+    ctx.fillRect(110, walkY, w - 220, 8);
+    ctx.strokeStyle = "rgba(122, 92, 46, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(110, walkY);
+    ctx.lineTo(130, 16);
+    ctx.moveTo(w - 110, walkY);
+    ctx.lineTo(w - 130, 16);
+    ctx.stroke();
   }
 
   function renderAll() {
