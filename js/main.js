@@ -20,6 +20,9 @@
   let currentElement = null;
   let nextElement = null;
   let isGameOver = false;
+  let animTime = 0;
+  let lastTimestamp = 0;
+  let loopStarted = false;
 
   // DOM Elements
   const canvas = document.getElementById("game-canvas");
@@ -62,6 +65,26 @@
     gameoverModal.classList.add("hidden");
     setStatus("Click any empty cell to place your current essence.");
     renderAll();
+
+    if (!loopStarted) {
+      loopStarted = true;
+      lastTimestamp = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+  }
+
+  function update(deltaTime) {
+    animTime += deltaTime;
+  }
+
+  function gameLoop(timestamp) {
+    const deltaTime = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+
+    update(deltaTime);
+    renderCanvas();
+
+    requestAnimationFrame(gameLoop);
   }
 
   function setStatus(msg) {
@@ -71,16 +94,17 @@
   function renderCanvas() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle ocean-alembic background
+    // Subtle animated ocean-alembic background
+    const pulse = 0.5 + 0.5 * Math.sin(animTime * 2);
     const grad = ctx.createRadialGradient(
       canvas.width / 2,
       canvas.height / 2,
-      20,
+      20 + pulse * 12,
       canvas.width / 2,
       canvas.height / 2,
       canvas.width * 0.7
     );
-    grad.addColorStop(0, "#152845");
+    grad.addColorStop(0, aether >= 5 ? "#1b3a5c" : "#152845");
     grad.addColorStop(1, "#09111e");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
