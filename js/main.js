@@ -482,10 +482,10 @@
     });
   }
 
-  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+  function rotatePuzzleRing(ringIdx = activeRingIndex, dir = 1) {
     if (gameState !== GAME_STATES.PLAYING) return;
     const ring = puzzleRings[ringIdx];
-    ring.position = (ring.position + 1) % 4;
+    ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
     const allAligned = puzzleRings.every((r) => r.position === r.target);
@@ -630,10 +630,10 @@
     });
   }
 
-  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+  function rotatePuzzleRing(ringIdx = activeRingIndex, dir = 1) {
     if (gameState !== GAME_STATES.PLAYING) return;
     const ring = puzzleRings[ringIdx];
-    ring.position = (ring.position + 1) % 4;
+    ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
     const allAligned = puzzleRings.every((r) => r.position === r.target);
@@ -749,10 +749,10 @@
     });
   }
 
-  function rotatePuzzleRing(ringIdx = activeRingIndex) {
+  function rotatePuzzleRing(ringIdx = activeRingIndex, dir = 1) {
     if (gameState !== GAME_STATES.PLAYING) return;
     const ring = puzzleRings[ringIdx];
-    ring.position = (ring.position + 1) % 4;
+    ring.position = (ring.position + dir + 4) % 4;
     activeRingIndex = (ringIdx + 1) % puzzleRings.length;
 
     const allAligned = puzzleRings.every((r) => r.position === r.target);
@@ -990,7 +990,31 @@
       interactWithMachinery();
     }
     if (e.code === "KeyR") {
-      rotatePuzzleRing();
+      rotatePuzzleRing(activeRingIndex, 1);
+    }
+    if (e.code === "KeyQ") {
+      rotatePuzzleRing(activeRingIndex, -1);
+    }
+    if (e.code === "Digit1") rotatePuzzleRing(0, 1);
+    if (e.code === "Digit2") rotatePuzzleRing(1, 1);
+    if (e.code === "Digit3") rotatePuzzleRing(2, 1);
+  });
+
+  canvas.addEventListener("click", (e) => {
+    if (gameState !== GAME_STATES.PLAYING) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2 - 8;
+    const dist = Math.hypot(x - cx, y - cy);
+
+    const hitIdx = puzzleRings.findIndex((r) => Math.abs(dist - r.radius) < 9);
+    if (hitIdx !== -1) {
+      rotatePuzzleRing(hitIdx, 1);
     }
   });
 
