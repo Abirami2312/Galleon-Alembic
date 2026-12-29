@@ -159,6 +159,12 @@
     turnsUntilHazard = HAZARD_INTERVAL;
     currentElement = randomElement();
     nextElement = randomElement();
+    condensedLiquid = { left: 25, right: 25 };
+    ringFeedback = { type: null, timer: 0 };
+    player.x = 84;
+    player.y = 444;
+    player.vy = 0;
+    player.onGround = true;
 
     setGameState(startPlaying ? GAME_STATES.PLAYING : GAME_STATES.MENU);
     setStatus("Click any empty cell to place your current essence.");
@@ -252,7 +258,7 @@
   }
 
   function gameLoop(timestamp) {
-    const deltaTime = (timestamp - lastTimestamp) / 1000;
+    const deltaTime = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
 
     update(deltaTime);
@@ -549,6 +555,7 @@
       setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
+    checkEndConditions();
   }
 
   function drawCentralMachinery(w, h) {
@@ -781,6 +788,7 @@
       setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
+    checkEndConditions();
   }
 
   function isNearMachinery() {
@@ -814,6 +822,7 @@
     }
     currentVapor = VAPOR_FRACTIONS[Math.floor(Math.random() * VAPOR_FRACTIONS.length)];
     renderHUD();
+    checkEndConditions();
   }
 
   function switchPipe() {
@@ -943,6 +952,7 @@
       setStatus(`❌ Ring ${ringIdx + 1} misaligned (${alignedCount}/3 aligned).`);
     }
     renderHUD();
+    checkEndConditions();
   }
 
   function renderAll() {
